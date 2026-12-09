@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Екзаменаційний білет</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f9; color: #1f2937; display: flex; justify-content: center; padding: 30px 15px; margin: 0; }
+    .card { background: #fff; max-width: 680px; width: 100%; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); padding: 28px; }
+    h2 { margin-top: 0; color: #111827; font-size: 22px; }
+    label { display: block; font-weight: 600; margin: 16px 0 6px; font-size: 14px; }
+    select, input { width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; box-sizing: border-box; }
+    button { width: 100%; margin-top: 24px; padding: 14px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; }
+    button:disabled { background: #93c5fd; cursor: not-allowed; }
+    .task { background: #f8fafc; border-left: 4px solid #2563eb; padding: 14px 16px; margin-bottom: 14px; border-radius: 0 8px 8px 0; line-height: 1.5; white-space: pre-wrap; }
+    .task-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; font-weight: 700; margin-bottom: 4px; }
+    .badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; margin-bottom: 16px; }
+    .error { color: #dc2626; font-size: 14px; margin-top: 12px; display: none; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="form-view">
+      <h2>Отримання екзаменаційного білета</h2>
+      <p style="color:#4b5563; font-size:14px;">Оберіть свою групу та введіть Прізвище й Ім’я. Білет закріплюється за вами автоматично.</p>
+      
+      <label for="group">Ваша група</label>
+      <select id="group">
+        <option value="ШІ-11">ШІ-11</option>
+        <option value="КН-11">КН-11</option>
+        <option value="КН-12">КН-12</option>
+      </select>
+
+      <label for="fullName">Прізвище та Ім’я</label>
+      <input type="text" id="fullName" placeholder="Наприклад: Коваленко Олександр" required>
+
+      <button id="submitBtn" onclick="requestTicket()">Отримати завдання</button>
+      <div id="errorMsg" class="error"></div>
+    </div>
+
+    <div id="ticket-view" class="hidden">
+      <div class="badge" id="studentHeader"></div>
+      <h2>Ваші завдання на екзамен</h2>
+      <div class="task"><div class="task-label">Завдання 1 (Практика)</div><div id="t1"></div></div>
+      <div class="task"><div class="task-label">Завдання 2 (Практика)</div><div id="t2"></div></div>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby3URCFzhVrKipVDCC6qtDVGUhTy0-dpYhLYadp0eYPPJsm3hvtmQhFR3mXITqrIrgcRQ/exec';
+
+    async function requestTicket() {
+      const group = document.getElementById('group').value;
+      const fullName = document.getElementById('fullName').value;
+      const btn = document.getElementById('submitBtn');
+      const err = document.getElementById('errorMsg');
+
+      err.style.display = 'none';
+      btn.disabled = true;
+      btn.innerText = 'Генерація білета...';
+
+      try {
+        const response = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ group, fullName })
+        });
+        const json = await response.json();
+
+        if (json.status === 'error') {
+          throw new Error(json.message);
+        }
+
+        const res = json.data;
+        document.getElementById('form-view').classList.add('hidden');
+        document.getElementById('ticket-view').classList.remove('hidden');
+        document.getElementById('studentHeader').innerText = res.group + ' • ' + res.student;
+        document.querySelector('#ticket-view h2').innerText = 'Білет № ' + res.displayNumber;
+        document.getElementById('t1').innerText = res.tasks[0];
+        document.getElementById('t2').innerText = res.tasks[1];
+      } catch (e) {
+        err.innerText = e.message || 'Помилка з’єднання. Спробуйте ще раз.';
+        err.style.display = 'block';
+        btn.disabled = false;
+        btn.innerText = 'Отримати завдання';
+      }
+    }
+  </script>
+</body>
+</html>
